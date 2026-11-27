@@ -1,6 +1,6 @@
 # Requirements: the cells chart and video
 
-**Version:** 0.18 · **Date:** November 24, 2026 · **Status:** requirements only, agreed with Mukund before coding. The data is specified in `requirements.md`; this document specifies what is drawn from it. The look and the event animations follow the storyboard (`ui/storyboard.html`).
+**Version:** 0.21 · **Date:** November 26, 2026 · **Status:** requirements only, agreed with Mukund before coding. The data is specified in `requirements.md`; this document specifies what is drawn from it. The look and the event animations follow the storyboard (`ui/storyboard.html`).
 
 ---
 
@@ -42,7 +42,7 @@
 
 - **U13. Hover or tap a cell:** its full name, subjects, sector, and its names over time.
 - **U14.** The page works on a phone: the event list moves under the stage, the "In office" strip is hidden, and the caption card is one line (cut with "…").
-- **U15. Hosting.** A self-contained static page, with no server. For now a published page; later on orgpedia.in.
+- **U15. Hosting.** A self-contained static site, with no server, on GitHub Pages at **ministry-evolution.orgpedia.in** (U63).
 
 ## 4a. Search and the kinds shown
 
@@ -66,17 +66,22 @@
 
 | | |
 |---|---|
-| Size | 1080 × 1350 (4:5). The same file is posted to LinkedIn and X. A 16:9 version (1920 × 1080) can be rendered from the same timeline if wanted. |
-| Length | Under 2 minutes 20 seconds (X's limit for accounts without Premium). Target 60–90 seconds. |
-| View | The Story (§3), from January 2004 to the latest amendment |
+| Size | 1080 × 1350 (4:5) |
+| What it shows | The whole run, **15 August 1947 to the latest amendment** (the article's story), in the Story view (§3) |
+| Two cuts | **X:** at 2× (2:04 with the cards; X's limit without Premium is 2:20). **LinkedIn:** at 1.5× (2:44). Same picture, same captions |
 | Frame rate | 30 frames a second |
-| Format | MP4: H.264 video, AAC audio |
-| Captions | Burned into the picture, since both feeds autoplay muted; an `.srt` file from the same timeline too |
-| Sound | The event sounds (§7) only, rendered from the timeline so they land on the frames. No music. |
-| Not in the video | The event list, the controls and the hover |
+| Format | MP4, H.264 (yuv420p, CRF 20, fast start), about 45–55 MB |
+| Captions | Burned into the picture, since both feeds autoplay muted; an `.srt` beside each file, timed to its speed |
+| Sound | None for now. The event sounds (§7) can be added later, rendered from the timeline so they land on the frames |
+| Not in the video | The event list, the controls, the hover and the cell card |
 
-- **U16.** Fonts are larger and margins wider than on the web, so the video reads on a phone. Text stays inside a safe area away from the edges.
-- **U17.** The video opens with a title card (the question it answers) and ends with a card naming the source and orgpedia.in.
+- **U16. The video layout** is the page itself with `?video=1`:
+  - a black title band (150 px): "How India's ministries divided, fused and popped", and "1947 → 2026 · every change to the Allocation of Business Rules";
+  - a square stage (1080 × 1080, the engine's stage 1000 × 1000), with the year larger (96 px), the In office strip enlarged, and the caption card 980 px wide with 30 px text; the amendment link is left out;
+  - a grey band at the foot (114 px): "Size of a cell = the number of subjects the Allocation of Business Rules give it · Source: cabsec.gov.in · orgpedia.in";
+  - the camera zooms in no more than 1.3× (not 1.75×, U23), so the whole map stays readable;
+  - no CSS transitions: every frame is what `renderAt(t)` draws.
+- **U17. Cards.** A title card (2.5 s): orgpedia's mark, the title, "1947 → 2026". An end card (3 s): orgpedia.in, what a cell is, and the source. The run holds on the 2026 map for its last seconds before the end card.
 
 ## 6. The look
 
@@ -97,7 +102,7 @@
 - **U20. A cell's area is its number of subjects:** radius = k·√subjects, with a smallest radius so that a unit of 0–2 subjects (the Ministry of Planning, NITI Aayog) is still a visible dot.
 - **U21. The cells are soft:** a gooey blob with a darker membrane, a faint nucleus and a faint highlight. They breathe slightly and jostle in a loose physics field, clustered by sector.
 - **U22. Labels** are the short name ("Ministry of" and "Department of" left off; "and" as "&"), kept in the corrections file where the data's name is long. A label sits inside its cell when it fits; a cell in focus that is too small gets its label beside it.
-- **U23. Focus:** a veil fades the other cells and the camera eases in, zooming no more than 1.75×.
+- **U23. Focus:** a veil fades the other cells and the camera eases in, zooming no more than 1.75× (1.3× in the video, U16).
 
 ## 7. The event animations
 
@@ -141,9 +146,9 @@
 
 Every change on the page leads to the document that made it, and every cell to the Rules it stands for. Both pages open in a new tab, so the animation keeps its place. Nothing here is drawn before 1961: the cabinet lists have no pages.
 
-- **U41. The amendment behind a change.** Under each change in the event list, a line: "Amendment #106 ↗ · change 3, 5". "Amendment #106" (the series) links to the amendment page; each "change n" to that change on it (`/amend/106/#c3`, U48). A change is one of the change objects detected from the document (its op: insert, omit, replace, substitute_text, renumber); the ones listed are those whose target or result touches the event's units (a heading or a subject), found through their eIds in `changes.json`. If none does, only "Amendment #106". At a re-issue the line says "Re-issue #174". In the Story, the caption card of a change links to its amendment too ("Amendment #106 ↗").
+- **U41. The amendment behind a change.** Under each change in the event list, a line: "Amendment #106 ↗ · change 3, 5". "Amendment #106" (the series) links to the amendment page; each "change n" to that change on it (`/amendment/106/#c3`, U48). A change is one of the change objects detected from the document (its op: insert, omit, replace, substitute_text, renumber); the ones listed are those whose target or result touches the event's units (a heading or a subject), found through their eIds in `changes.json`. If none does, only "Amendment #106". At a re-issue the line says "Re-issue #174". In the Story, the caption card of a change links to its amendment too ("Amendment #106 ↗").
 - **U42. A cell leads to its ministry.** Clicking any cell pauses the animation and opens a small card by it: its name, its years and its subjects now, and three choices: **Follow it here** (U66), **Its history ↗** (its ministry page, §9b) and **Its subjects in the Rules ↗** (the Rules as they stood on that date, at its section of the Second Schedule: `/rules/106/#U004`). Before 1961 there is no Rules page, so that choice is left out. The hover says "Click: follow it, its history, its subjects".
-- **U66. Following a ministry.** "Follow it here" turns the chart into that ministry's own run (U54) in place, within the run in hand: the whole run, or the Prime Minister's term chosen (U2), so "Culture under Manmohan Singh" can be watched. A chip above the stage says "Following Ministry of Culture · 6 changes here" (or "no change in this run"), with its history link and "✕ Stop following", which goes back to every ministry at the same date. Choosing another term keeps the ministry followed. The search results have a "Follow" button by each ministry found. The link names both: `#pm-manmohan-singh&follow=culture`. In the Changes list, each change names its ministries, each linking to its history; beside the page's lede, a link to all the ministries' histories.
+- **U66. Following a ministry.** "Follow it here" turns the chart into that ministry's own run (U54) in place, within the run in hand: the whole run, or the Prime Minister's term chosen (U2), so "Culture under Manmohan Singh" can be watched. A chip above the stage says "Following Ministry of Culture · 6 changes here" (or "no change in this run"), with its history link and "✕ Stop following", which goes back to every ministry at the same date. Choosing another term keeps the ministry followed. The search results have a "Follow" button by each ministry found. The link names both: `#pm-manmohan-singh&follow=culture`. In the Changes list, each change names its ministries, each linking to its history; beside the page's title, a link to all the ministries' histories.
 - **U43. The amendment page: header.** "Amendment #106", the S.O. number, the date issued and the date in force, a link to the PDF on cabsec.gov.in, the previous and next amendment, and the Rules before and after it (links to U47). Under it, the count of its changes: the total, how many to the First Schedule and how many to the Second (and to the Order's rules, or not placed), and how many were applied.
 - **U44. The amendment page: the pages and the changes.** For each page of the document, two panels side by side:
   - left, the page image, with each change's words boxed and numbered (from the word boxes in the extracted data);
@@ -159,7 +164,7 @@ Every change on the page leads to the document that made it, and every cell to t
   - the whole Second Schedule, each unit's section with its numbered subjects. A section's anchor is the cell's id (`#U004`), which lasts through renames, so the same link works in every version; its eId works too. Each heading has a link mark to copy.
 
   No page images.
-- **U48. The pages are written out.** `make site` writes each amendment page (`/amend/<n>/`) and each Rules version (`/rules/<n>/`) as its own HTML file, with its text in the HTML (U58), so it can be found and shared; the page images are separate files (`pages/<file>/<page>.webp`). What needs script (the marks linking image and changes, U44) is added in the browser. The query links of U41–U42 are these paths: `/amend/106/#c3`, `/rules/106/#U004`.
+- **U48. The pages are written out.** `make site` writes each amendment page (`/amendment/<n>/`) and each Rules version (`/rules/<n>/`) as its own HTML file, with its text in the HTML (U58), so it can be found and shared; the page images are separate files (`pages/<file>/<page>.webp`). What needs script (the marks linking image and changes, U44) is added in the browser. The query links of U41–U42 are these paths: `/amendment/106/#c3`, `/rules/106/#U004`.
 - **U49. The page images** are made from the PDFs by `make page-images` (pdftoppm, then WebP), about 1,400 pixels wide; the build does not fetch the PDFs.
 - **U50. Size.** The whole site stays under GitHub Pages' 1 GB: about 2,000 page images at about 100–120 KB (≤ 250 MB); the 387 Rules pages, written out, about 200 MB (each about 0.5 MB, with no styles or scripts repeated inline); the amendment, ministry and term pages and the photos a few MB. If the total nears 700 MB, the Rules pages before 2004 are written for the versions the site links to only.
 
@@ -181,41 +186,119 @@ One page for each top-level unit (requirements R1), about 180, telling its story
 ## 9c. Publishing
 
 - **U58. Text in the HTML.** Every page carries its content as HTML, not only as what the script draws: the chart page a short summary and the list of changes; a term page its summary card (U2a) and its changes; the amendment, Rules and ministry pages all their text. A reader without script, and a search engine, reads the same facts.
-- **U59. A real address for each thing.** Besides the chart, `/pm/<term>/` for each Prime Minister's term (U2), `/ministry/<name>/`, `/amend/<n>/` and `/rules/<n>/`, each a written page (U48) with its own title and description. The `#pm-…` links of U2 still work and lead to the same view.
-- **U60. Previews.** Every page has Open Graph and Twitter card tags: title, description and a 1200 × 630 image. The chart, each term and each ministry get an image rendered from the engine (the cells, the name and one line, "42 → 51 ministries"); the amendment and Rules pages share one.
-- **U61. For search engines.** `sitemap.xml` (every page), `robots.txt`, a canonical address on every page, and schema.org data in JSON-LD: `Dataset` for the data (U62), `Legislation` for the amendments and the Rules, `GovernmentOrganization` for the ministries.
-- **U62. The data, to download.** `timeline.json`, and CSV files of the units, their names and their changes, under a stated licence, with "How to cite" on the page. A release can be archived for a DOI.
-- **U63. Address.** The site moves from `orgpedia.github.io/site.cabsec-aob` to an orgpedia.in subdomain (a `CNAME` file), and is linked from orgpedia.in and ministry.orgpedia.in.
-- **U64. Fast and accessible.** Page images load as they come into view; each image has alt text naming the document and page; the pages pass a Lighthouse check for performance and accessibility; a viewer who asks for reduced motion gets the Full run without the jelly and the zooms.
-- **U65. Later:** a Hindi version (`/hi/…`, the data has the Hindi names), an embed of one term or one ministry for other sites, a privacy-friendly visit counter, and the launch posts (a video per Prime Minister).
+- **U59. A real address for each thing.** Besides the chart, `/pm/<term>/` for each Prime Minister's term (U2), `/ministry/<name>/`, `/amendment/<n>/` and `/rules/<n>/`, each a written page (U48) with its own title and description. The `#pm-…` links of U2 still work and lead to the same view.
+- **U60. Previews.** Every page has Open Graph and Twitter card tags: title, description and a 1200 × 630 image (JPEG), rendered by `make images` in headless Chrome:
+  - the chart: the government of 1947 and of today side by side ("17 ministries in 1947 → 53 in 2026");
+  - each ministry: its own line (U67), the line's cells coloured and the rest grey, its name and years, cropped in around its cell (179 images, about 10 MB);
+  - each term (U59), when its page is made: its summary card ("42 → 51 ministries");
+  - the amendment and Rules pages share one image.
+- **U60a. A description on every page** (`<meta name="description">`, about 150 characters), written by the build from the page's facts: "Ministry of Education: its history from 1947, its names, every change to its subjects and the amendments that made them."
+- **U61. For search engines.** Written by `make site`:
+  - `sitemap.xml`: every page (the chart, the ministry index and pages, the amendment and Rules pages), with its last change; the redirect pages of former names are left out;
+  - `robots.txt`, pointing to the sitemap;
+  - a canonical address on every page, on `https://ministry-evolution.orgpedia.in/`;
+  - all written by `cells/publish.py` at the end of `make site`; a page's last change is kept between builds in `output/site-pages.json` (a hash of its HTML), and the pages changed are listed in `output/site-changed.txt` for IndexNow;
+  - schema.org data in JSON-LD: `Dataset` on the chart (with the CSV files of U62 as its downloads, the licence, the sources and the dates covered), `Legislation` for the amendments and the Rules, `GovernmentOrganization` for the ministries, and `BreadcrumbList` on every page under the chart.
+- **U61a. For AI tools.** `llms.txt` at the root: a short description of the site and the data, and links to the ministry index, the data files, "About the data" and how to cite. Cheap; the text in the pages (U58) and the sitemap do more.
+- **U62. The data, to download.** Under `/data/`, CC BY 4.0, linked from "About the data" with "How to cite":
+  - `ministries.csv`: one row per unit: id, today's name, kind, sector, from, to, its line;
+  - `names.csv`: one row per name a unit had, with its dates;
+  - `sizes.csv`: one row per unit and date: the number of subjects;
+  - `changes.csv`: one row per change: date, kind, the units before and after, the amendment, the Prime Minister;
+  - `timeline.json`, as the page reads it.
+
+  A release can be archived for a DOI.
+- **U63. Address: `ministry-evolution.orgpedia.in`.** Chosen so it sits by ministry.orgpedia.in (the ministers' tenures) without being mistaken for it; `aob` means nothing to most readers, and `ministries` would be too close to `ministry`. The repository `orgpedia/site.cabsec-aob` gets a `CNAME` file holding that name; the orgpedia.in DNS gets a CNAME record `ministry-evolution → orgpedia.github.io`; GitHub Pages is set to that custom domain with HTTPS enforced. The site is linked from orgpedia.in and ministry.orgpedia.in, and its ministry pages may later link to the ministers who held them.
+- **U63a. Page addresses** are words, and are fixed before the site is indexed: `/ministry/<name>/`, `/amendment/<n>/` (renamed from `/amend/`), `/rules/<n>/`, `/pm/<term>/`.
+- **U64. Fast and accessible.** Page images load as they come into view; each image has alt text naming the document and page; a viewer who asks for reduced motion gets the Full run without the jelly and the zooms. The rest is §9d.
+- **U75. Microsoft Clarity** (project `zjomnmlpd1`) on every page: heatmaps, recordings and traffic, with its sources.
+  - It loads only on `ministry-evolution.orgpedia.in`, and not in a frame, so local tests, the video and the chart embedded in a ministry page are not counted.
+  - Custom tags on the chart: the view (Story, Full), the term, the ministry followed.
+  - Custom events: play, seek, a term chosen, follow, a cell's card opened, the links to an amendment, a Rules page and a history, a search, and a script error (with its message), so a broken page shows in the dashboard.
+  - Masking in Clarity's settings stays at "Balanced" (the search box is masked). The Disclaimer's privacy line names no product: "This site uses a tool that records how its pages are used (pages visited, clicks and scrolling), to improve it; it does not collect names or what is typed."
+- **U76. Search engines told.** orgpedia.in is verified in Google Search Console and Bing Webmaster Tools as a domain (a DNS TXT record, which covers every subdomain), and the sitemap is submitted to both. Bing also feeds Copilot and ChatGPT's search. On each update (U80), the build pings IndexNow (Bing, Yandex) with the pages changed (a key file at the root).
+- **U77. Twitter and X cards.** `twitter:card` is `summary_large_image`, with the 1200 × 630 image of U60, its alt text (`twitter:image:alt`) and orgpedia's account as `twitter:site`. LinkedIn and WhatsApp read the Open Graph tags of U60. Checked in LinkedIn's Post Inspector, which also clears LinkedIn's cached preview.
+- **U78. Where visitors come from.** Every link posted (the launch posts, the videos' text, orgpedia.in, ministry.orgpedia.in) carries `utm_source` (linkedin, x, orgpedia, ministry) and `utm_campaign` (launch), which Clarity reports. The video's end card shows the address.
+- **U79a. A page for a missing address.** `404.html` at the root, which GitHub Pages serves for any address it does not have, in orgpedia's style, not GitHub's plain page:
+  - It is served at any depth (`/ministry/no-such/`, `/rules/999/x`). Its links stay relative: a line of script at the top works out how deep the address is and sets the page's `<base>` to the site's root (`../../`), also on `orgpedia.github.io/site.cabsec-aob/`.
+  - It reads the address asked for and helps:
+    - an old address it knows goes on by itself (`/amend/106/` → `/amendment/106/`, a former ministry name → its page);
+    - `/ministry/<words>/`: the ministries whose names, at any time, are closest to the words ("Did you mean Ministry of Education?");
+    - `/amendment/<n>/` or `/rules/<n>/` past the last one: the latest, and the range there is;
+    - otherwise: a search box over every ministry's names (as U37), and links to the chart, the ministry index, the latest Rules and the About page.
+  - "Report this broken link": a GitHub issue with the address filled in.
+  - It sends a "404" event with the address to the tracking tool (U75), so broken links coming from other sites show up; it tells search engines not to index it.
+- **U79. Reliable.**
+  - A favicon, an Apple touch icon and a small web manifest (orgpedia's mark).
+  - "Data as of 26 November 2026 · amendment #386" under the chart and in "About the data", from the build.
+  - No script from another site but Clarity's; the page works if it is blocked.
+  - In the site repository, a GitHub Action on every push: the link check (every internal link and anchor) and Lighthouse on the four pages of U74, failing the push if a link breaks.
+- **U82. An update, step by step.** Add the new PDF; run the data makefiles; then here: `make timeline`; `make images` (the poster and the previews; needs Playwright's Chrome); `make page-images`; `make site` (the pages, the data, the sitemap, the feed, the 404 page); `make linkcheck`; `make video` if the videos should end at the new amendment; commit and push the site; once GitHub Pages has published it, `make indexnow`. The GitHub Action checks every push.
+- **U80. Updates.** The Rules are amended at no fixed interval. When a new document appears, its PDF is added and the makefiles are run again; that is an update. `feed.xml` (Atom): one entry per amendment added since the launch, with its changes and links, so followers and aggregators see each update; the sitemap's dates and "Data as of" change with it.
+- **U81. An About page** (`/about/`): what the site is, the sources and how the data was read, the data and the updates feed, pictures for the press (the videos on request), how to report an error, and the privacy line. Linked from the footer of every page (the header stays slim, §4).
+- **U65. Later:** a Hindi version (`/hi/…`, the data has the Hindi names), an embed of one term or one ministry for other sites, and the launch posts (a video per Prime Minister).
+
+## 9d. Speed and accessibility
+
+Chrome's Lighthouse check of the chart (25 November 2026, mobile, before the slim header): Performance 36, Accessibility 87, Best practices 100, SEO 91. Nearly all of Performance is one 10-second task at the start: the player simulates the whole run (about 14,000 steps) and keeps a snapshot every second before drawing anything (largest paint 7.8 s, blocking time 11.1 s); it does it again on a change of view or term.
+
+- **U68. Faster physics; no snapshots made at build time.** The physics skips a pair of cells further apart than their reach before working out the distance: the same result to the last digit, 2.2 times faster (the whole Story run 0.75 s on a laptop, from 2 s). Snapshots made at build time were measured and dropped (26 November 2026): about 1.4 MB for the Story and 0.7 MB for the Full run as sent, which on mobile data takes about as long as simulating them.
+- **U69. Simulating as it plays.** The player draws the first frame at once and simulates the run ahead in slices, keeping a snapshot every second: each frame, with what is left of about 35 ms after drawing it (12 ms when paused), and in the browser's idle time. A jump past what is simulated simulates up to it. On a phone-speed CPU (Lighthouse's 4× slowdown) the chart shows in about 0.3 s, plays at once, and can jump anywhere after about 20 s; the blocking time is about 0.9 s (it was 11 s), most of it the browser painting the soft cells.
+- **U70. What is ready.** The scrubber shades, lighter than the played part, how far it can jump at once (as a video player shows what is loaded). The "working…" chip shows only if a seek takes more than half a second. No loading screen.
+- **U71. The poster.** `make images` (`cells/images.py`, headless Chrome) saves the 1947 cells as they stand once popped in (t = 2.6 s, the cells only, without the year or the In office strip), `img/poster.webp` (1500 × 900, 27 KB). It sits in the stage, with its width and height, until the engine draws, then fades as the 1947 cells pop in over it; the live year and office-holders draw on top. Only the whole run shows it: a term, a ministry followed or a jump removes it.
+- **U72. Small things.** The office-holders' photos resized to 200 px on the short side (1.1 MB in all to 262 KB, none over 12 KB); the originals are kept in `src/people-originals/`. Dates are formatted without `toLocaleDateString` (277 ms of the start on a slow phone). Nothing reads the page's layout while building it: the stage's and the scrubber's widths come from a ResizeObserver. The chart's SVG has its viewBox and every image its width and height (no layout shift). `engine.js` is not minified (15 KB to save). The "cache lifetime" warning came from the local test server; GitHub Pages caches for 10 minutes.
+- **U73. Accessibility.**
+  - Small text passes 4.5:1: the dates in the highlighted change and term, the faded terms (dashed, not transparent), the count under the year, grey text on the grey page of the document pages, the link marks. The big year is decorative (`aria-hidden`); a screen reader hears it with the count.
+  - Every control has a name for a screen reader: the scrubber ("Timeline"), the speed, the kinds.
+  - Tap targets at least 24 px: the amendment, change and history links in the Changes list and on the ministry pages, the footer's links, the Rules pages' "by" marks. (The boxes over a page image stay the size of the words they mark.)
+  - The same checks on the amendment, Rules and ministry pages.
+- **U74. The bar.** Lighthouse, mobile, on the chart, one amendment page, one Rules page and one ministry page: Performance at least 85, Accessibility at least 95, Best practices and SEO 100.
+- **U58a. Text on the chart page.** Since the chart is drawn by script, the page carries a short summary in its HTML (in "About the data"): what it shows, 17 ministries in 1947 and 53 in 2026, the number of changes and amendments, and links to the ministry index and the data. It does not change the layout.
 
 ## 10. Technology
 
 | Part | Technology |
 |---|---|
 | Data, timeline | Python, in this folder's build |
-| Engine | Plain JavaScript modules, no build step: fixed-step physics, seeded randomness, the timeline clock |
-| Cells | WebGL, with a small shader for the gooey blobs (smooth at 1080p and above) |
-| Labels, captions, controls | HTML and CSS over the canvas on the web; drawn onto the canvas for the video |
-| Video frames | Node and Playwright drive headless Chrome; the page exposes `renderFrame(t)`, stepped 30 times a second |
-| Encoding | ffmpeg: frames and the sound track to MP4 |
-| Sound | Web Audio; for the video, rendered offline from the timeline to a WAV file |
+| Engine | Plain JavaScript (`ui/engine.js`), no build step: fixed-step physics, seeded randomness, the timeline clock, snapshots (U68) |
+| Cells | SVG with a goo filter (blur and threshold) |
+| Labels, captions, controls | SVG labels; HTML and CSS for captions and controls, in the video too (U16) |
+| Video frames | Python and Playwright (`cells/video.py`) drive headless Chrome; the page exposes `renderAt(t)`, stepped 30 times a second at the cut's speed |
+| Encoding | ffmpeg: frames (JPEG, piped) to MP4 |
+| Sound | Web Audio on the page; none in the video yet |
 
-- **U32.** `make video` renders the MP4 (and the `.srt`) from `timeline.json`, with no hand steps.
+- **U32.** `make video` renders both cuts and their `.srt` files from the site (`make site` first), with no hand steps: `output/video/ministries-1947-2026-x.mp4` (2×) and `…-linkedin.mp4` (1.5×), about 6–8 minutes each.
 
 ## 11. Checks before sharing
 
 - **U33.** Every event in `cells-2004.json` appears in the event list and plays in the Full run.
 - **U34.** At every year's end, each cell's size equals the frame's size.
-- **U35.** The video is under 2:20, 1080 × 1350, plays on a phone with the sound off, and every caption stays on screen long enough to read (about 3 words a second).
+- **U35.** The X cut is under 2:20; both cuts are 1080 × 1350, play on a phone with the sound off, and every caption stays on screen long enough to read (about 3 words a second).
 - **U36.** No label overlaps another in the focus of a salient event.
+- **U36a.** After the changes of §9c–9d: every internal link and anchor resolves (the link check), the JSON-LD passes Google's Rich Results test, and the previews show right in LinkedIn's Post Inspector and on X.
 
 ## 12. Later
 
-- **Follow:** a button on a search result that keeps the camera on that cell through the whole run (a ministry page's animation, U54, is the first step).
+- Event sounds in the video (§5).
+- Remaining from §9c: term pages (`/pm/<term>/`, U59), a Hindi version, embeds (U65).
 
 ## 13. Open
 
 - Review of the drafts in `cells-names.yml`: the sectors of the 77 units, the short names, and the 16 salient events and their captions.
 - The Presidents' term dates in `src/people.json` (the official page gives names only).
 - The photos for the "In office" circles (§8): `src/people.json` names each file (`ui/people/<name>.jpg`); a circle shows initials until its file is there.
+
+## 14. Plan: speed, accessibility and publishing
+
+Agreed 25 November 2026; carried out 26 November 2026 (each step ended with the link check: 1,036 pages, about 400,000 links, none broken).
+
+1. **Addresses (U63a).** Done: `/amendment/<n>/`; the old `/amend/` pages removed, and the 404 page sends old links on.
+2. **Speed (U68–U72).** Done, without build-time snapshots (U68): faster physics, simulating as it plays, the scrubber's shading, the poster, the photos, the layout reads.
+3. **Accessibility (U73).** Done on the chart and the document pages (checked by a contrast and target script; no Lighthouse here).
+4. **Text and descriptions (U58a, U60a).** Done: the chart's summary and "Data as of", filled in by the build; a description of about 150 characters on every page.
+5. **Previews (U60, U77).** Done: `make images` writes the chart's, the documents' and 179 ministries' previews (10 MB); Open Graph and X card tags on every page. `twitter:site` waits for the account name (`TWITTER` in `cells/site.py`).
+6. **Data (U62).** Done: `data/` with four CSV files, how to cite.
+7. **Search and AI (U61, U61a).** Done: `sitemap.xml` (956 pages), `robots.txt`, canonical addresses, JSON-LD (Dataset, Legislation, GovernmentOrganization, BreadcrumbList), `llms.txt`.
+8. **Address (U63).** The `CNAME` file is written. By Mukund: the DNS record `ministry-evolution → orgpedia.github.io`, the custom domain and "Enforce HTTPS" in the repository's Pages settings, and links from orgpedia.in and ministry.orgpedia.in.
+9. **Tracking and reliability (U75–U82).** Done: Clarity's tags and events, the 404 page, icons and manifest, `feed.xml`, the About page, the IndexNow key and `make indexnow`, the GitHub Action (`.github/workflows/check.yml`). By Mukund: Search Console and Bing Webmaster Tools (the DNS TXT record), Clarity's masking setting, orgpedia's X account name, the privacy line in orgpedia.in's Disclaimer.
+10. **Check (U74, U36a).** Lighthouse to run again in Chrome on the four pages (and by the GitHub Action after the push); Rich Results test and LinkedIn's Post Inspector once the site is live; the videos rendered again (the count under the year is a little darker); both repositories committed and pushed.

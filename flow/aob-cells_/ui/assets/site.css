@@ -100,3 +100,11 @@ ul.ix li span{color:var(--muted2);font-size:12.5px} ul.ix.past a{color:var(--mut
 .site-foot .in{max-width:1280px;margin:0 auto;padding:12px 32px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;font-size:13px}
 .site-foot img{width:96px;height:auto;display:block} .site-foot a{color:#d1d5db;text-decoration:none} .site-foot a:hover{color:#60a5fa}
 .line{font-size:14.5px} .line span{color:var(--muted2);font-size:12.5px} .line .arr{color:var(--line2);margin:0 2px}
+
+/* accessibility (ui-requirements U73): grey text on the grey page passes 4.5:1; links big enough to tap (24 px) */
+.srcnote,.formerly span{color:var(--muted)}
+.u h3 a.hl,.line .arr,.arr{color:var(--muted2)}
+.mev .oth a,ul.ix li a,.hists a,.meta a,.fam a{display:inline-block;padding:3px 0}
+.mev .am a{display:inline-block;min-width:24px;min-height:24px;line-height:24px;text-align:center}
+.u .by{display:inline-block;min-height:22px;line-height:20px;padding:0 6px}
+.site-foot a{display:inline-block;padding:3px 0} .u .by{min-height:24px;line-height:22px} ul.evs li>a,li>a[href^="#c"]{display:inline-block;padding:3px 0}

@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from . import count, read, slugs
-from .site import CHEV, E, clip, day_before, fmt, page
+from .site import BASE, CHEV, E, clip, day_before, fmt, page
 
 SECTORS = {"econ": ("Economy & industry", "#3D5A80"), "infra": ("Infrastructure & energy", "#5B5788"),
            "land": ("Land, water & rural", "#4A7766"), "social": ("Social & culture", "#9C6B3F"),
@@ -148,8 +148,8 @@ def build(tl: dict[str, Any], cells: dict[str, Any], states: Path, base: Path, b
       am = ""
       if s > 0 and not approx:
         cs = (e.get("changes") or [])[:8]
-        am = (f'<a class="doc" href="{rp}amend/{s}/" target="_blank" rel="noopener">{"Re-issue" if re_ else "Amendment"} #{s}</a>'
-              + (" · change " + ", ".join(f'<a href="{rp}amend/{s}/#c{c}" target="_blank" rel="noopener">{c}</a>' for c in cs) if cs and not re_ else ""))
+        am = (f'<a class="doc" href="{rp}amendment/{s}/" target="_blank" rel="noopener">{"Re-issue" if re_ else "Amendment"} #{s}</a>'
+              + (" · change " + ", ".join(f'<a href="{rp}amendment/{s}/#c{c}" target="_blank" rel="noopener">{c}</a>' for c in cs) if cs and not re_ else ""))
         sz = cframes.get(s, {}).get("sizes") or {}; who = next((x for x in reversed(line) if x in sz), None)
         am += (f' · <a href="{rp}rules/{s}/#{who}" target="_blank" rel="noopener">the Rules after it</a>' if who
                else f' · <a href="{rp}rules/{s - 1}/" target="_blank" rel="noopener">the Rules before it</a>')
@@ -201,13 +201,15 @@ def build(tl: dict[str, Any], cells: dict[str, Any], states: Path, base: Path, b
             + f'<h2>Its changes</h2><ol class="mevs">{"".join(rows) or "<li>No change recorded.</li>"}</ol>'
             + (f"<h2>Its subjects</h2>{subj}" if subj else ""))
     alln = [n for n, _ in nm]
-    desc = (f"The history of the {title}" + (f" (formerly {', '.join(dict.fromkeys(alln[:-1][::-1]))})" if len(alln) > 1 else "")
-            + f": its names, the ministries it came from and gave rise to, its {len(line_evs)} changes and its subjects, from the Allocation of Business Rules.")
+    former = list(dict.fromkeys(alln[:-1][::-1]))[:2]
+    desc = (f"History of the {title}" + (f", formerly {' and '.join(former)}" if former else "")
+            + f": its {len(line_evs)} changes, the orders that made them, and its subjects.")   # U60a: about 160 characters
     ld = {"@context": "https://schema.org", "@type": "GovernmentOrganization", "name": title,
           "alternateName": list(dict.fromkeys(alln[:-1])), "parentOrganization": {"@type": "GovernmentOrganization", "name": "Government of India"},
           "foundingDate": date_of.get(u["born"]), **({"dissolutionDate": date_of.get(u["ended"])} if not alive else {})}
-    html_ = page(rp, f"{title}: its history", clip(desc, 300),
-                 [("Home", "https://www.orgpedia.in/"), ("Ministries as cells", rp), ("Ministries", f"{rp}ministry/"), (last["short"], None)], body, "", ld)
+    html_ = page(rp, f"{title}: its history", desc,
+                 [("Home", "https://www.orgpedia.in/"), ("Ministries as cells", rp), ("Ministries", f"{rp}ministry/"), (last["short"], None)], body, "", ld,
+                 path=f"ministry/{slug[uid]}/", image=f"img/og/ministry/{slug[uid]}.jpg")
     d = site / "ministry" / slug[uid]; d.mkdir(parents=True, exist_ok=True)
     (d / "index.html").write_text(html_, encoding="utf-8"); n_pages += 1
 
@@ -217,13 +219,13 @@ def build(tl: dict[str, Any], cells: dict[str, Any], states: Path, base: Path, b
     if len(uids) == 1:
       to = f"{rp}ministry/{slug[uids[0]]}/"
       html_ = (f'<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>{E(units[uids[0]]["names"][-1]["name"])}</title>'
-               f'<link rel="canonical" href="{to}"><meta http-equiv="refresh" content="0; url={to}"></head><body>'
+               f'<link rel="canonical" href="{BASE}ministry/{slug[uids[0]]}/"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0; url={to}"></head><body>'
                f'<p>This ministry is now the <a href="{to}">{E(units[uids[0]]["names"][-1]["name"])}</a>.</p></body></html>')
     else:
       lis = "".join(f'<li><a href="{rp}ministry/{slug[x]}/">{E(units[x]["names"][-1]["name"])}</a> ({years(units[x])})</li>' for x in uids)
       html_ = page(rp, "More than one ministry bore this name", "More than one ministry of the Government of India bore this name.",
                    [("Home", "https://www.orgpedia.in/"), ("Ministries", f"{rp}ministry/"), ("Which one?", None)],
-                   f"<h1>More than one ministry bore this name</h1><ul class='evs'>{lis}</ul>")
+                   f"<h1>More than one ministry bore this name</h1><ul class='evs'>{lis}</ul>", noindex=True)
     (d / "index.html").write_text(html_, encoding="utf-8")
 
   # the index (U57a)
@@ -241,7 +243,7 @@ def build(tl: dict[str, Any], cells: dict[str, Any], states: Path, base: Path, b
           f'<p class="meta">Every ministry, department and office at the top of the Allocation of Business Rules since 1947: {sum(1 for x in units.values() if x.get("ended") is None)} today and '
           f'{sum(1 for x in units.values() if x.get("ended") is not None)} abolished, each with its names, its changes and its subjects.</p>' + "".join(groups))
   html_ = page("../", "The ministries of the Government of India: their histories", "Every ministry, department and office of the Government of India since 1947, with its names, changes and subjects.",
-               [("Home", "https://www.orgpedia.in/"), ("Ministries as cells", "../"), ("Ministries", None)], body)
+               [("Home", "https://www.orgpedia.in/"), ("Ministries as cells", "../"), ("Ministries", None)], body, path="ministry/")
   (site / "ministry").mkdir(parents=True, exist_ok=True)
   (site / "ministry/index.html").write_text(html_, encoding="utf-8")
   return n_pages

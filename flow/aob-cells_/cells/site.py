@@ -1,5 +1,5 @@
 """The document pages of the site (ui-requirements §9a): an amendment page for each amendment (U43–U46) and a Rules
-page for each version of the Rules (U47), written out as HTML (U48) into <site>/amend/<n>/ and <site>/rules/<n>/.
+page for each version of the Rules (U47), written out as HTML (U48) into <site>/amendment/<n>/ and <site>/rules/<n>/.
 Reads the states' output (chain, changes, inferences, known issues), the amendments' extracted files and edits, the
 cabsec listings, this task's cells.json (each unit's places in the schedules) and <site>/data/pages.json (from
 pageimages). Links are relative, so the site works wherever it is served."""
@@ -20,6 +20,15 @@ E = html.escape
 MONTHS = "January February March April May June July August September October November December".split()
 
 
+
+# Microsoft Clarity (ui-requirements U75), in every page's head
+CLARITY = """<script>/* Microsoft Clarity (ui-requirements U75): only on the live site, not in the chart embedded in a ministry page, a local test or the video */
+if (location.hostname === "ministry-evolution.orgpedia.in" && window.top === window.self) (function(c,l,a,r,i,t,y){
+  c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+  t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+  y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+})(window, document, "clarity", "script", "zjomnmlpd1");</script>"""
+
 def fmt(iso: str | None) -> str:
   if not iso:
     return ""
@@ -35,24 +44,44 @@ def clip(s: str, n: int = 240) -> str:
 CHEV = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 
 
+BASE = "https://ministry-evolution.orgpedia.in/"   # the site's address (U63): canonical addresses and previews
+TWITTER = "@orgpedia_in"   # orgpedia's account on X, such as "@orgpedia", for twitter:site (U77); left out while empty
+
+
+def meta(title: str, desc: str, path: str | None, image: str, noindex: bool = False, kind: str = "article") -> str:
+  """The description, the canonical address and the previews of a page (U60, U60a, U61, U77)."""
+  d, img = E(clip(desc, 160)), BASE + image
+  return (f'<meta name="description" content="{d}">'
+          + (f'<link rel="canonical" href="{BASE}{path}"><meta property="og:url" content="{BASE}{path}">' if path is not None else "")
+          + ('<meta name="robots" content="noindex">' if noindex else "")
+          + f'\n<meta property="og:site_name" content="orgpedia"><meta property="og:type" content="{kind}"><meta property="og:title" content="{E(title)}"><meta property="og:description" content="{d}">'
+          + f'\n<meta property="og:image" content="{img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="{E(title)}">'
+          + f'\n<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image:alt" content="{E(title)}">'
+          + (f'<meta name="twitter:site" content="{E(TWITTER)}">' if TWITTER else ""))
+
+
 def page(root: str, title: str, desc: str, crumbs: list[tuple[str, str | None]], body: str, script: str = "",
-         ld: dict[str, Any] | None = None) -> str:
+         ld: Any = None, path: str | None = None, image: str = "img/og/docs.jpg", noindex: bool = False) -> str:
   """One page in orgpedia's style (U51): the header bar, the breadcrumb, the body, the footer."""
   cr = CHEV.join(f'<a href="{E(h)}">{E(t)}</a>' if h else f'<span class="here">{E(t)}</span>' for t, h in crumbs)
+  if path is not None and crumbs:   # the path to the page, for search results (U61)
+    from urllib.parse import urljoin
+    bc = {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [
+      {"@type": "ListItem", "position": i + 1, "name": t, **({"item": urljoin(BASE + path, h)} if h else {})} for i, (t, h) in enumerate(crumbs)]}
+    ld = [ld, bc] if ld else bc
   ldj = f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>' if ld else ""
   return f'''<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{E(title)}</title><meta name="description" content="{E(desc)}">
-<meta property="og:title" content="{E(title)}"><meta property="og:description" content="{E(desc)}"><meta property="og:type" content="article">
-<meta name="twitter:card" content="summary"><link rel="icon" href="data:,"><link rel="stylesheet" href="{root}assets/site.css">{ldj}</head>
+<title>{E(title)}</title>{meta(title, desc, path, image, noindex)}
+<link rel="icon" href="{root}img/icon.svg" type="image/svg+xml"><link rel="icon" href="{root}img/icon-32.png" sizes="32x32"><link rel="apple-touch-icon" href="{root}img/apple-touch-icon.png"><link rel="manifest" href="{root}site.webmanifest"><meta name="theme-color" content="#000000"><link rel="alternate" type="application/atom+xml" title="Updates" href="{root}feed.xml"><link rel="stylesheet" href="{root}assets/site.css">{ldj}{CLARITY}</head>
 <body><header><div class="site-bar"><div class="site-in">
-<a href="https://www.orgpedia.in/" class="site-brand" title="orgpedia"><div class="site-op"><p><span>o</span>p</p></div><div class="site-word"><img src="{root}l-en.svg" alt="Orgpedia"></div></a><a class="site-title" href="{root}">Evolution of Ministries</a>
+<a href="https://www.orgpedia.in/" class="site-brand" title="orgpedia"><div class="site-op" aria-hidden="true"><p><span>o</span>p</p></div><div class="site-word"><img src="{root}l-en.svg" width="201" height="45" alt="Orgpedia"></div></a><a class="site-title" href="{root}">Evolution of Ministries</a>
 </div></div></header>
 <main><div class="crumbs">{cr}</div>
 {body}
 <p class="srcnote">From the Government of India (Allocation of Business) Rules, 1961 and their amendments, as published by the Cabinet Secretariat (cabsec.gov.in), read by orgpedia. The readings of the older scanned gazettes have known gaps.</p>
 </main>
-<footer class="site-foot"><div class="in"><a href="https://www.orgpedia.in/"><img src="{root}l-en.svg" alt="Orgpedia"></a><a href="https://www.orgpedia.in/disclaimer.html">Disclaimer</a><a href="https://github.com/orgpedia/site.cabsec-aob/issues">Report an error</a><a href="https://github.com/orgpedia/site.cabsec-aob">View on GitHub</a><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div></footer>{script}</body></html>
+<footer class="site-foot"><div class="in"><a href="https://www.orgpedia.in/"><img src="{root}l-en.svg" width="201" height="45" alt="Orgpedia"></a><a href="https://www.orgpedia.in/disclaimer.html">Disclaimer</a><a href="https://github.com/orgpedia/site.cabsec-aob/issues">Report an error</a><a href="{root}about/">About</a><a href="https://github.com/orgpedia/site.cabsec-aob">View on GitHub</a><a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></div></footer>{script}</body></html>
 '''
 
 
@@ -157,6 +186,39 @@ def edits_table(file: str, flow: Path) -> str:
           f'<th>Before → after</th></tr>{"".join(rows)}</table>')
 
 
+def name_at(u: dict[str, Any], series: int) -> dict[str, Any]:
+  ns = [n for n in u["names"] if n["from"] <= series]
+  return (ns or u["names"])[-1]
+
+
+def chart_page(site: Path, tl: dict[str, Any]) -> None:
+  """The chart page's text and data, filled in from the data at each build (U58a, U61, U79): its summary, \"Data as
+  of\", the years in its title, the Dataset in JSON-LD and the X account."""
+  p = site / "index.html"; s = p.read_text(encoding="utf-8")
+  f0, f1 = tl["frames"][0], tl["frames"][-1]
+  mins = lambda f: sum(1 for u in f["sizes"] if name_at(tl["units"][u], f["series"]).get("kind") == "ministry")
+  y1, last = f1["date"][:4], max(f["series"] for f in tl["frames"])
+  n_ev, today = len(tl["events"]), date.today().isoformat()
+  summary = (f"The chart shows every ministry, department and office at the top of the Government of India from 15 August 1947 to {fmt(f1['date'])}: "
+             f"{mins(f0)} ministries in 1947 and {mins(f1)} in {y1}, through {n_ev} changes made by {last} amendments to the Allocation of Business Rules, 1961. "
+             '<a href="ministry/">The ministries and their histories</a> · <a href="data/">the data, to download</a>.')
+  asof = f"Data as of {fmt(today)} · up to amendment #{last} ({fmt(f1['date'])})"
+  ld = {"@context": "https://schema.org", "@type": "Dataset", "name": f"The ministries of the Government of India, 1947–{y1}",
+        "description": f"Every ministry, department and office at the top of the Government of India since 1947, with its names, its subjects (the number of entries in the Second Schedule of the Allocation of Business Rules, 1961) and every change to them, read from the Rules and their {last} amendments.",
+        "url": BASE, "license": "https://creativecommons.org/licenses/by/4.0/", "isAccessibleForFree": True,
+        "creator": {"@type": "Organization", "name": "orgpedia", "url": "https://www.orgpedia.in/"},
+        "isBasedOn": "https://cabsec.gov.in/documents/rules-of-business", "spatialCoverage": "India",
+        "temporalCoverage": f"{f0['date']}/{f1['date']}", "dateModified": today,
+        "keywords": ["Government of India", "ministries", "Allocation of Business Rules", "Cabinet Secretariat", "machinery of government"],
+        "distribution": [{"@type": "DataDownload", "encodingFormat": "text/csv", "name": n, "contentUrl": f"{BASE}data/{n}"} for n in ("ministries.csv", "names.csv", "sizes.csv", "changes.csv")]
+                        + [{"@type": "DataDownload", "encodingFormat": "application/json", "name": "timeline.json", "contentUrl": f"{BASE}timeline.json"}]}
+  rep = {"summary": summary, "asof": asof, "ld": f'<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>'}
+  for k, v in rep.items(): s = re.sub(rf"<!--{k}-->.*?<!--/{k}-->", lambda m: f"<!--{k}-->{v}<!--/{k}-->", s, flags=re.S)
+  s = s.replace("<!--twitter-site-->", f'<meta name="twitter:site" content="{E(TWITTER)}">' if TWITTER else "")
+  s = re.sub(r"1947–20\d\d", f"1947–{y1}", s)
+  p.write_text(s, encoding="utf-8")
+
+
 def main(cfg_path: str, site_dir: str) -> None:
   cfg_path = Path(cfg_path).resolve(); root_dir = cfg_path.parent
   cfg = yaml.safe_load(cfg_path.read_text(encoding="utf-8"))
@@ -217,8 +279,8 @@ def main(cfg_path: str, site_dir: str) -> None:
       if url: links.append(f'<a class="ext" href="{E(url)}" rel="noopener" target="_blank">The order on cabsec.gov.in (PDF)</a>')
     links.append(f'<a href="{rp}rules/{s - 1}/">The Rules before (after #{s - 1})</a>' if s > 1 else f'<a href="{rp}rules/0/">The Rules before (1961)</a>')
     links.append(f'<a href="{rp}rules/{s}/">The Rules after #{s}</a>')
-    links.append(f'<a href="{rp}amend/{s - 1}/">← #{s - 1}</a>' if s > 1 else '<span>← first</span>')
-    links.append(f'<a href="{rp}amend/{s + 1}/">#{s + 1} →</a>' if s < last else '<span>latest →</span>')
+    links.append(f'<a href="{rp}amendment/{s - 1}/">← #{s - 1}</a>' if s > 1 else '<span>← first</span>')
+    links.append(f'<a href="{rp}amendment/{s + 1}/">#{s + 1} →</a>' if s < last else '<span>latest →</span>')
     body = [f'<h1>{E(title)}</h1><p class="meta">{" · ".join(meta)}</p><div class="links">{"".join(links)}</div>']
     sched: dict[str, int] = {}
     seqs = sorted({op["seq"] for op in ops} | set(res))
@@ -296,8 +358,8 @@ def main(cfg_path: str, site_dir: str) -> None:
           **({"url": it["file_url"]} if it.get("file_url") else {})}
     html_ = page(rp, f"{title}: Allocation of Business Rules", desc,
                  [("Home", "https://www.orgpedia.in/"), ("Ministries as cells", rp), (f"Amendment #{s}", None)],
-                 "\n".join(body), f'<script src="{rp}assets/amend.js"></script>', ld)
-    d = site / "amend" / str(s); d.mkdir(parents=True, exist_ok=True)
+                 "\n".join(body), f'<script src="{rp}assets/amend.js"></script>', ld, path=f"amendment/{s}/")
+    d = site / "amendment" / str(s); d.mkdir(parents=True, exist_ok=True)
     (d / "index.html").write_text(html_, encoding="utf-8"); n_amend += 1
 
   # ---------- Rules pages ----------
@@ -317,7 +379,7 @@ def main(cfg_path: str, site_dir: str) -> None:
     rp = "../../"
     def by(n: dict[str, Any]) -> str:
       m = re.match(r"^(\d+):(\d+)$", str(n.get("by") or ""))
-      return f'<a class="by" href="{rp}amend/{m[1]}/#c{m[2]}" title="Put in by amendment #{m[1]}, change {m[2]}">#{m[1]}</a>' if m else ""
+      return f'<a class="by" href="{rp}amendment/{m[1]}/#c{m[2]}" title="Put in by amendment #{m[1]}, change {m[2]}">#{m[1]}</a>' if m else ""
     def render(n: dict[str, Any], lv: int) -> str:
       t = n.get("type"); num = n.get("num"); head = (n.get("heading") or "").strip(); text = (n.get("text") or "").strip()
       om = n.get("omitted")
@@ -376,8 +438,8 @@ def main(cfg_path: str, site_dir: str) -> None:
     elif day_before(nxt) == d0: when = f"In force on {fmt(d0)} only"
     else: when = f"In force from {fmt(d0)} to {fmt(day_before(nxt))}"
     meta = [when]
-    if s: meta.append(f'made by <a href="{rp}amend/{s}/">amendment #{s}</a>')
-    if nxt: meta.append(f'replaced by <a href="{rp}amend/{s + 1}/">amendment #{s + 1}</a>')
+    if s: meta.append(f'made by <a href="{rp}amendment/{s}/">amendment #{s}</a>')
+    if nxt: meta.append(f'replaced by <a href="{rp}amendment/{s + 1}/">amendment #{s + 1}</a>')
     links = []
     if ri.get("file_url"):
       links.append(f'<a class="ext" href="{E(ri["file_url"])}" rel="noopener" target="_blank">{"The Rules" if s == 0 else "The consolidated Rules it was built from"} on cabsec.gov.in (PDF)</a>')
@@ -402,13 +464,16 @@ def main(cfg_path: str, site_dir: str) -> None:
     desc = f"{title}: the ministries, departments and offices of the Government of India (First Schedule) and the subjects allotted to each (Second Schedule), in force from {fmt(fr['date'])}."
     ld = {"@context": "https://schema.org", "@type": "Legislation", "name": title, "legislationDate": fr["date"],
           "legislationJurisdiction": "India", "legislationType": "Rules"}
-    html_ = page(rp, title, desc, [("Home", "https://www.orgpedia.in/"), ("Ministries as cells", rp), ("The Rules" if s == 0 else f"The Rules after #{s}", None)], body, "", ld)
+    html_ = page(rp, title, desc, [("Home", "https://www.orgpedia.in/"), ("Ministries as cells", rp), ("The Rules" if s == 0 else f"The Rules after #{s}", None)], body, "", ld, path=f"rules/{s}/")
     d = site / "rules" / str(s); d.mkdir(parents=True, exist_ok=True)
     (d / "index.html").write_text(html_, encoding="utf-8"); n_rules += 1
   from . import ministry   # the ministry pages (§9b)
   n_min = ministry.build(tl, cells, states, base, cfg.get("base_date", "1961-01-14"), site, reissues)
+  chart_page(site, json.loads((site / "timeline.json").read_text(encoding="utf-8")))
+  from . import publish   # the data, the sitemap, robots.txt, llms.txt (U61, U61a, U62)
+  publish.build(site, root_dir.parent / "output")
   print(f"{n_min} ministry pages")
-  tot = sum(p.stat().st_size for p in (site / "rules").rglob("*.html")) + sum(p.stat().st_size for p in (site / "amend").rglob("*.html"))
+  tot = sum(p.stat().st_size for p in (site / "rules").rglob("*.html")) + sum(p.stat().st_size for p in (site / "amendment").rglob("*.html"))
   print(f"{n_amend} amendment pages, {n_rules} Rules pages ({tot / 1e6:.0f} MB of HTML)")
 
 

@@ -5,7 +5,7 @@
 
 run := uv run --no-sync
 
-.PHONY: all cells cells-2004 timeline site page-images video test
+.PHONY: all cells cells-2004 timeline site images page-images video linkcheck indexnow test
 
 all: cells cells-2004 timeline
 
@@ -26,8 +26,22 @@ SITE ?= ../../../site.cabsec-aob
 site:
 	rsync -a --delete --exclude .DS_Store ui/people/ $(SITE)/people/
 	rsync -a --exclude .DS_Store ui/assets/ $(SITE)/assets/
+	rsync -a --delete --exclude .DS_Store ui/img/ $(SITE)/img/
 	cp ui/index.html ui/engine.js ui/l-en.svg ui/timeline.json $(SITE)/
 	$(run) python -m cells.site src/cells.yml $(SITE)
+
+# the pictures the engine draws (ui-requirements U60, U71): ui/img/ (the chart's still picture, the previews), copied by
+# make site; run on each update, after make timeline. Needs Playwright's Chrome once: uv run --with playwright playwright install chromium
+images:
+	$(run) --with playwright python -m cells.images ui
+
+# tell Bing which pages changed (U76): after the site is pushed and published
+indexnow:
+	$(run) python -m cells.indexnow
+
+# every internal link and anchor of the built site (U36a)
+linkcheck:
+	$(run) python -m cells.linkcheck $(SITE)
 
 # the amendments' page images (ui-requirements U49): WebP from the PDFs in ../aob-ammend_/input, made once (pages
 # already made are kept); PAGES_LIMIT=500 makes at most that many in one run
@@ -37,8 +51,8 @@ page-images:
 # the 4:5 videos (ui-requirements U32), rendered from the site in headless Chrome (Playwright + ffmpeg): X at 2x
 # (2:04, under X's 2:20), LinkedIn at 1.5x (2:44); an .srt of the captions beside each. Run make site first.
 video:
-	$(run) python -m cells.video --site $(SITE) --speed 2 --out output/video/ministries-1947-2026-x.mp4
-	$(run) python -m cells.video --site $(SITE) --speed 1.5 --out output/video/ministries-1947-2026-linkedin.mp4
+	$(run) --with playwright python -m cells.video --site $(SITE) --speed 2 --out output/video/ministries-1947-2026-x.mp4
+	$(run) --with playwright python -m cells.video --site $(SITE) --speed 1.5 --out output/video/ministries-1947-2026-linkedin.mp4
 
 test:
 	$(run) --with pytest pytest -q tests

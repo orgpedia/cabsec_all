@@ -1,6 +1,7 @@
 // The AoB units as cells: the engine (ui-requirements.md §2, §3, §6, §7).
 // Deterministic: a fixed physics step, randomness from hashes, every event a function of time. Seekable: the run is
-// simulated once, with a snapshot every second; going to time t restores the snapshot before it and steps forward.
+// simulated once, a slice at a time while the page plays (U69), with a snapshot every second; going to time t restores
+// the snapshot before it and steps forward.
 (() => {
 "use strict";
 
@@ -26,7 +27,8 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const ease = p => p < 0 ? 0 : p > 1 ? 1 : p * p * (3 - 2 * p);
 function parseDate(s){ const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); }
 function yearFrac(s){ const t = parseDate(s), y = +s.slice(0, 4); return (t - Date.UTC(y, 0, 1)) / (Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1)); }
-function fmtDate(ms){ return new Date(ms).toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric", timeZone: "UTC"}); }
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function fmtDate(ms){ const d = new Date(ms); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; }   // "17 June 1971"; toLocaleDateString was slow (U72)
 
 // ---------- the data ----------
 class Data {
@@ -408,12 +410,17 @@ class Sim {
         c.vx *= 0.86; c.vy *= 0.86; c.x += c.vx; c.y += c.vy;
       }
     }
+    // each cell's reach and ghosts, worked out once (they do not change in the loop); a pair further apart than its
+    // reach on either axis cannot touch, so it is skipped before the square root: the same result, several times faster
+    const n = arr.length, reach = new Float64Array(n), gh = new Uint8Array(n);
+    for (let i = 0; i < n; i++){ const c = arr[i]; reach[i] = Math.max(c.r, c.rt * 0.6, c.hold); gh[i] = c.ghost.length ? 1 : 0; }
     for (let it = 0; it < 3; it++){
-      for (let i = 0; i < arr.length; i++) for (let j = i + 1; j < arr.length; j++){
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++){
         const a = arr[i], b = arr[j];
-        if (a.ghost.includes(b.id) || b.ghost.includes(a.id)) continue;
-        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.01;
-        const min = Math.max(a.r, a.rt * 0.6, a.hold) + Math.max(b.r, b.rt * 0.6, b.hold) + this.PAD;
+        const dx = b.x - a.x, dy = b.y - a.y, min = reach[i] + reach[j] + this.PAD;
+        if (dx >= min || dx <= -min || dy >= min || dy <= -min) continue;
+        if ((gh[i] || gh[j]) && (a.ghost.includes(b.id) || b.ghost.includes(a.id))) continue;
+        const d = Math.hypot(dx, dy) || 0.01;
         if (d < min){
           const o = (min - d) / d * 0.5;
           const wa = a.pin ? 0 : (b.pin ? 1 : 0.5), wb = b.pin ? 0 : (a.pin ? 1 : 0.5);
@@ -459,16 +466,35 @@ class Player {
     this.view = view; this.hidden = hidden || new Set();
     this.dir = direct(this.data, view, this.hidden);
     this.sim = new Sim(this.data, this.dir, this.W, this.H);
+    // nothing is simulated ahead here: the page asks for it a slice at a time (work), so it draws at once (U69)
     const st = this.sim.initial();
-    this.snaps = [structuredClone(st)];
-    let next = 1;
-    while (st.t < this.dir.T){ this.sim.step(st); if (st.t >= next){ this.snaps.push(structuredClone(st)); next += 1; } }
-    this.st = structuredClone(this.snaps[0]);
+    this.snaps = [structuredClone(st)]; this.front = st; this.next = 1; this.rate = 4;   // ms per second of the run, a first guess
+    this.st = structuredClone(st);
+  }
+  get ready(){ return Math.min(this.dir.T, this.front.t); }   // how far it can jump at once (U70)
+  get done(){ return this.front.t >= this.dir.T; }
+  stepFront(){
+    this.sim.step(this.front);
+    if (this.front.t >= this.next){ this.snaps.push(structuredClone(this.front)); this.next += 1; }
+  }
+  // simulate ahead for at most ms milliseconds; true when the whole run is simulated
+  work(ms){
+    if (this.done) return true;
+    const t0 = performance.now(), s0 = this.front.t, cues = this.sim.cues; this.sim.cues = null;
+    let k = 0;
+    while (!this.done){ this.stepFront(); if ((++k & 7) === 0 && performance.now() - t0 > ms) break; }
+    this.sim.cues = cues;
+    if (this.front.t > s0) this.rate = (performance.now() - t0) / (this.front.t - s0);   // ms per second of the run
+    return this.done;
   }
   seek(t){
     t = clamp(t, 0, this.dir.T);
     if (!(this.st.t <= t && t - this.st.t < 1.5)){
-      const i = clamp(Math.floor(t), 0, this.snaps.length - 1);
+      const want = Math.floor(t), cues = this.sim.cues, t0 = performance.now(), s0 = this.front.t; this.sim.cues = null;
+      while (this.snaps.length <= want && !this.done) this.stepFront();   // not simulated yet: simulate up to it
+      this.sim.cues = cues;
+      if (this.front.t - s0 > 2) this.rate = (performance.now() - t0) / (this.front.t - s0);
+      const i = clamp(want, 0, this.snaps.length - 1);
       this.st = structuredClone(this.snaps[i]);
     }
     this.sim.cues = null;

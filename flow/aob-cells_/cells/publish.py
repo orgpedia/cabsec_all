@@ -54,9 +54,11 @@ def csvs(site: Path, tl: dict[str, Any]) -> dict[str, int]:
   rows = [[f["date"], f["series"], uid, name_at(units[uid], f["series"])["name"], n] for f in frames for uid, n in f["sizes"].items()]
   write_csv(d / "sizes.csv", ["date", "series", "id", "name", "subjects"], rows)
   nm = lambda ids, s: " | ".join(name_at(units[x], s)["name"] for x in ids if x in units)
+  fsrc = {f["series"]: (f.get("source") or {}).get("url", "") for f in frames}   # before 1961: the Council of Ministers list (U41a)
+  src = lambda e: f"{BASE}amendment/{e['series']}/" if e["series"] > 0 else fsrc.get(e["series"], "")
   rows = [[e["date"], e["series"], e["kind"], " | ".join(e["from"]), nm(e["from"], e["series"] - 1), " | ".join(e["to"]), nm(e["to"], e["series"]),
-           e["series"] if e["series"] > 0 else "", e.get("story") or e.get("caption", ""), pm(e["date"])] for e in tl["events"]]
-  write_csv(d / "changes.csv", ["date", "series", "kind", "from_ids", "from", "to_ids", "to", "amendment", "what", "prime_minister"], rows)
+           e["series"] if e["series"] > 0 else "", e.get("story") or e.get("caption", ""), pm(e["date"]), src(e)] for e in tl["events"]]
+  write_csv(d / "changes.csv", ["date", "series", "kind", "from_ids", "from", "to_ids", "to", "amendment", "what", "prime_minister", "source"], rows)
   return {"ministries.csv": len(units), "names.csv": sum(1 for _ in open(d / "names.csv")) - 1, "sizes.csv": sum(len(f["sizes"]) for f in frames), "changes.csv": len(tl["events"])}
 
 
@@ -65,7 +67,7 @@ def data_page(site: Path, tl: dict[str, Any], counts: dict[str, int]) -> None:
   what = {"ministries.csv": "one row per ministry, department or office: its id, today's (or last) name, kind, sector, dates, its line and its page",
           "names.csv": "one row per name a unit had, with its dates",
           "sizes.csv": "one row per unit and date: its number of subjects in the Second Schedule",
-          "changes.csv": "one row per change: its date, kind, the units before and after, the amendment and the Prime Minister"}
+          "changes.csv": "one row per change: its date, kind, the units before and after, the amendment, the Prime Minister and its source (the amendment page, or before 1961 the Council of Ministers list)"}
   lis = "".join(f'<li><a href="{n}" download>{n}</a> <span>· {c:,} rows</span><br>{E(what[n])}</li>' for n, c in counts.items())
   cite = f"orgpedia (2026). The ministries of the Government of India, 1947–{f1['date'][:4]}, from the Allocation of Business Rules, 1961 (up to amendment #{last}). {BASE}"
   body = ('<h1>The data, to download</h1>'
@@ -246,11 +248,57 @@ def about(site: Path, tl: dict[str, Any]) -> None:
                                      [("Home", "https://www.orgpedia.in/"), ("Ministries as cells", "../"), ("About", None)], body, path="about/", image="img/og/home.jpg"), encoding="utf-8")
 
 
+CF_REDIRECTS = """# Cloudflare Pages (ui-requirements U63, U79a): the old addresses of the amendment pages, redirected by the server
+/amend/* /amendment/:splat 301
+"""
+CF_HEADERS = """# Cloudflare Pages (ui-requirements U72): files that change only with an update are kept longer by browsers
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+/pages/*
+  Cache-Control: public, max-age=2592000
+/img/*
+  Cache-Control: public, max-age=604800
+/people/*
+  Cache-Control: public, max-age=604800
+/assets/*
+  Cache-Control: public, max-age=86400
+"""
+README = """# Evolution of Ministries
+
+How the Government of India's ministries divided, fused and were abolished since 15 August 1947, from the Government of India
+(Allocation of Business) Rules, 1961 and their amendments: an animated chart (each ministry a cell, sized by its number of
+subjects), a page for every amendment and every version of the Rules, a history of every ministry, and the data.
+
+**Live at https://ministry-evolution.orgpedia.in/**, served by Cloudflare Pages from this repository's `main` branch: a push
+deploys it. The site is static (no build step, no server). It is written by `make site` in `cabsec_all/flow/aob-cells_`;
+do not edit it here.
+
+| Path | What it is |
+|---|---|
+| `index.html`, `engine.js`, `timeline.json` | the chart, its engine and its data |
+| `amendment/<n>/`, `pages/` | a page for each amendment, with its page images |
+| `rules/<n>/` | the Rules after each amendment (inferred) |
+| `ministry/<name>/`, `ministry/` | a history of each ministry, department and office; the index |
+| `data/` | the data to download (CSV), how to cite |
+| `about/`, `404.html`, `feed.xml` | the About page, the page for a missing address, the updates feed |
+| `sitemap.xml`, `robots.txt`, `llms.txt` | for search engines and AI tools |
+| `img/`, `people/`, `assets/` | previews, icons, photos, styles |
+| `_headers`, `_redirects` | Cloudflare Pages' caching and redirects |
+| `.github/workflows/check.yml`, `tools/` | the link check and Lighthouse, on every push |
+
+Data and text: CC BY 4.0, orgpedia. Report an error: https://github.com/orgpedia/site.cabsec-aob/issues
+"""
+
+
 def extras(site: Path, src: Path, flow_dir: Path) -> None:
-  """The custom domain (U63), the web manifest (U79), the IndexNow key (U76), and the check run on every push (U79)."""
+  """Cloudflare Pages' redirects and headers (U63), the README, the web manifest (U79), the IndexNow key (U76), and the
+  check run on every push (U79)."""
   import secrets, shutil
-  # the custom domain (U63): GitHub Pages writes CNAME when the domain is set in the repository's settings, once its
-  # DNS record exists; a CNAME pushed before that would send the github.io address to a domain that does not answer yet
+  (site / "_redirects").write_text(CF_REDIRECTS, encoding="utf-8")
+  (site / "_headers").write_text(CF_HEADERS, encoding="utf-8")
+  (site / "README.md").write_text(README, encoding="utf-8")
+  # the custom domain (U63) is set in the Cloudflare Pages project, which keeps its DNS record; no CNAME file is needed
   (site / "site.webmanifest").write_text(json.dumps({"name": "Evolution of Ministries · orgpedia", "short_name": "Ministries", "start_url": "./", "display": "standalone",
     "background_color": "#f3f4f6", "theme_color": "#000000", "icons": [{"src": "img/icon-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "img/icon-512.png", "sizes": "512x512", "type": "image/png"}]}, indent=1), encoding="utf-8")
   kf = src / "indexnow.key"

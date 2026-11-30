@@ -50,7 +50,7 @@ class Held(Exception):
 
 # ---------------------------------------------------------------- site
 
-# Council categories: site folder under writereaddata/ -> abbr, name, current list (page_id, page), archived section
+# Council categories: site folder under report_document/ (writereaddata/ before November 2026) -> abbr, name, current list (page_id, page), archived section
 CATEGORIES = {
     "councilofministers": dict(abbr="com", name="Council of Ministers",
                                page_id=18, page="/councilofministers/councilofministers/", archived=1),
@@ -93,6 +93,18 @@ def api_rows(fetch, page_id, year=None):
     return rows if isinstance(rows, list) else []
 
 
+# The site's folder of documents: /writereaddata/ until November 2026, /report_document/ since
+DOCS_DIR = "report_document"
+
+
+def doc_path(href):
+    """A document's path under the documents folder, from a link in either form."""
+    for d in ("report_document/", "writereaddata/"):
+        if d in href:
+            return href.split(d, 1)[-1]
+    return href.rsplit("cabsec.gov.in/", 1)[-1]
+
+
 def clean(s):
     return re.sub(r"\s+", " ", html.unescape(s or "")).strip()
 
@@ -119,7 +131,7 @@ def council_entry(path, title_site, date_site, list_url, size_site):
     return {
         "source_key": key,
         "file_key": key,
-        "file_url": f"{SITE}/writereaddata/{path}",
+        "file_url": f"{SITE}/{DOCS_DIR}/{path}",
         "category": cat["name"],
         "abbr": cat["abbr"],
         "site_folder": folder,
@@ -179,7 +191,7 @@ def archived(fetch, sec, full, items):
     for y in sorted(set(years)):
         url = f"{SITE}/archived/{sec}/{y}"
         for desc, href in archived_rows(fetch(url, name=f"archived_{sec}_{y}.html")):
-            path = href.split("writereaddata/", 1)[-1]
+            path = doc_path(href)
             m = re.search(r"\((\d{1,2}\s*/\s*\d{1,2}\s*/\s*\d{4})\)", desc)
             title = clean(re.sub(r"\s*\(\s*[\d.]+\s*(?:KB|MB|GB|B)\s*\)\s*$", "", desc))
             size = re.search(r"\(\s*([\d.]+\s*(?:KB|MB|GB|B))\s*\)\s*$", desc)
@@ -218,7 +230,7 @@ def list_aob(fetch):
         yield {
             "source_key": int(r["sno"]),
             "file_key": stem(path),
-            "file_url": f"{SITE}/writereaddata/{path}",
+            "file_url": f"{SITE}/{DOCS_DIR}/{path}",
             "title_site": title,
             "date_site": title,
             "date": parse_dmy(title),
@@ -238,7 +250,7 @@ def list_tob(fetch):
         yield {
             "source_key": int(r["sno"]),
             "file_key": stem(path),
-            "file_url": f"{SITE}/writereaddata/{path}",
+            "file_url": f"{SITE}/{DOCS_DIR}/{path}",
             "title_site": clean(f"{clean(r.get('title'))} dated {date_site}"),
             "file_number": clean(r.get("title")),
             "date_site": date_site,
@@ -255,7 +267,7 @@ def rules_entry(path, title_site, date_site, list_url, size_site, current):
     return {
         "source_key": stem(path),
         "file_key": stem(path),
-        "file_url": f"{SITE}/writereaddata/{path}",
+        "file_url": f"{SITE}/{DOCS_DIR}/{path}",
         "title_site": title_site,
         "date_site": date_site,
         "date": parse_dmy(date_site),

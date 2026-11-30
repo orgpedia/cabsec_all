@@ -138,6 +138,7 @@ def build(tl: dict[str, Any], cells: dict[str, Any], states: Path, base: Path, b
              f'<p class="meta" style="font-size:12.5px;margin:4px 0 0">Bars: its number of subjects at the end of each year{" (before 1961, worked back from 1961)" if y0 < 1961 else ""}; '
              'shading: the Prime Ministers\' terms; dots: its changes. Point at a bar for the year.</p>')
     # its changes (U56)
+    fsrc = {f["series"]: f.get("source") for f in tl["frames"] if f.get("source")}   # before 1961: the Council of Ministers lists (U41a)
     rows = []
     for e in line_evs:
       s = e["series"]; approx = "approx" in (e.get("flags") or []); re_ = s in reissues
@@ -153,6 +154,8 @@ def build(tl: dict[str, Any], cells: dict[str, Any], states: Path, base: Path, b
         sz = cframes.get(s, {}).get("sizes") or {}; who = next((x for x in reversed(line) if x in sz), None)
         am += (f' · <a href="{rp}rules/{s}/#{who}" target="_blank" rel="noopener">the Rules after it</a>' if who
                else f' · <a href="{rp}rules/{s - 1}/" target="_blank" rel="noopener">the Rules before it</a>')
+      elif s < 0 and fsrc.get(s):
+        am = f'<a class="doc" href="{E(fsrc[s]["url"])}" target="_blank" rel="noopener">Council of Ministers list, {fmt(fsrc[s].get("date") or "")}</a>'
       subs = ce.get("subjects") or {}
       to_line = [x for x in e["to"] if x in inline]
       mine = [t for x in to_line for t in subs.get(x, [])] if to_line else [t for ts in subs.values() for t in ts] if inline & set(e["from"]) else []

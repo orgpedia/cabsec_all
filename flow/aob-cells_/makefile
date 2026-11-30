@@ -5,7 +5,7 @@
 
 run := uv run --no-sync
 
-.PHONY: all cells cells-2004 timeline site images page-images video linkcheck indexnow test
+.PHONY: all cells cells-2004 timeline site images page-images video linkcheck deploy deploy-direct indexnow test
 
 all: cells cells-2004 timeline
 
@@ -34,6 +34,18 @@ site:
 # make site; run on each update, after make timeline. Needs Playwright's Chrome once: uv run --with playwright playwright install chromium
 images:
 	$(run) --with playwright python -m cells.images ui
+
+# publish the site (U63): commit and push its repository; Cloudflare Pages builds from main and serves it in a minute or two.
+# Then, once it is live: make indexnow
+deploy:
+	cd $(SITE) && git pull --ff-only && git add -A && (git diff --cached --quiet || git commit -q -m "Update the site, $$(date +%F)") && git push
+	@echo "Pushed. Cloudflare Pages deploys it in a minute or two; then: make indexnow"
+
+# or upload the site straight to Cloudflare Pages, without git (Node and a Cloudflare login: npx wrangler login)
+CF_PROJECT ?= site-cabsec-aob
+deploy-direct:
+	rsync -a --delete --exclude .git --exclude .github --exclude tools --exclude .DS_Store $(SITE)/ output/deploy/
+	npx wrangler pages deploy output/deploy --project-name $(CF_PROJECT) --branch main --commit-dirty=true
 
 # tell Bing which pages changed (U76): after the site is pushed and published
 indexnow:

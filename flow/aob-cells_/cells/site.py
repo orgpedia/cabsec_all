@@ -305,7 +305,6 @@ def main(cfg_path: str, site_dir: str) -> None:
     if ce:
       lis = "".join(f'<li><span class="k">{E(e["kind"].replace("_", " "))}</span>{E(e.get("story") or e["caption"])}'
                     + (f' <a href="#c{e["changes"][0]}">change {", ".join(str(x) for x in e["changes"][:6])}</a>' if e.get("changes") and not is_re else "")
-                    + (' <span class="hists">· histories: ' + ", ".join(f'<a href="{rp}ministry/{slug[x]}/">{E(tl["units"][x]["names"][-1]["short"])}</a>' for x in dict.fromkeys(e["from"] + e["to"]) if slug.get(x)) + "</span>")
                     + "</li>" for e in ce)
       body.append(f'<div class="card"><h3 style="margin-bottom:4px">What it did to the ministries</h3><ul class="evs">{lis}</ul>'
                   f'<p class="meta" style="margin:6px 0 0;font-size:13px"><a href="{rp}#at={c.get("date") or ""}">See it on the chart</a></p></div>')

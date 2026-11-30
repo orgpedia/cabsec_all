@@ -151,7 +151,6 @@
   .ccard button:hover,.ccard a:hover{background:var(--blue-50);color:var(--blue-800)} .ccard button.go{background:var(--blue);color:#fff;font-weight:600} .ccard button.go:hover{background:var(--blue-800);color:#fff}
   .ccard .x{position:absolute;right:6px;top:4px;width:auto;padding:2px 6px;color:var(--muted2)}
   .qinfo .fl{border:1px solid #bfdbfe;background:#fff;border-radius:5px;font-size:11px;padding:0 5px;margin-left:3px;color:var(--blue-800);cursor:pointer}
-  .am .hs{color:var(--muted2)} .am .hs a{color:var(--muted)}
   .ministries{font-size:14px;margin-left:10px;font-weight:600;text-decoration:none;color:var(--blue);white-space:nowrap}
   .ministries{font-size:13.5px;font-weight:600;text-decoration:none;color:var(--blue);white-space:nowrap;display:inline-block;padding:4px 0}
   .list h2{align-items:center}
@@ -254,7 +253,7 @@ if (location.hostname === "ministry-evolution.orgpedia.in" && window.top === win
           <li class="sum"><!--summary-->The chart shows every ministry, department and office at the top of the Government of India since 15 August 1947, and every change to them, from the Allocation of Business Rules. <a href="ministry/">The ministries and their histories</a>.<!--/summary--></li>
           <li><b>Subjects</b> are the numbered entries of the Second Schedule of the <a href="https://cabsec.gov.in/documents/rules-of-business" target="_blank" rel="noopener">Government of India (Allocation of Business) Rules, 1961</a>, counted after each of its 386 amendments.</li>
           <li><b>Colour</b> is the ministry's sector: <span class="legend" id="legend"></span></li>
-          <li><b>Before 1961</b> the ministries come from the cabinet lists of 1947–1957; their sizes are worked back from 1961, so they are approximate.</li>
+          <li><b>Before 1961</b> the ministries come from the lists of the Council of Ministers<span id="early"></span>; their sizes are worked back from 1961, so they are approximate.</li>
           <li><b>Before 2004</b> the readings of the scanned gazettes still have known gaps.</li>
           <li><b>Prime Ministers' terms:</b> a change belongs to the term in which it was notified.</li>
           <li><b>In office:</b> pmindia.gov.in, presidentofindia.gov.in, cabsec.gov.in.</li>
@@ -319,10 +318,12 @@ function buildList(){
       const cs = re ? [] : (r.e.changes || []).slice(0, 8);
       am.innerHTML = `<a class="doc" href="amendment/${n}/" target="_blank" rel="noopener" title="The order, its pages and its changes">${re ? "Re-issue" : "Amendment"} #${n}</a>`
         + (cs.length ? " · change " + cs.map(c => `<a href="amendment/${n}/#c${c}" target="_blank" rel="noopener">${c}</a>`).join(", ") + ((r.e.changes || []).length > 8 ? ", …" : "") : "");
-      const hs = [...new Set([...r.e.from, ...r.e.to])].filter(x => full.units[x] && full.units[x].slug)
-        .map(x => `<a href="ministry/${full.units[x].slug}/" target="_blank" rel="noopener">${data.nameAt(x, r.e.series).short.replace(/ and /g, " & ")}</a>`);
-      if (hs.length) am.innerHTML += ` <span class="hs">· history: ${hs.join(", ")}</span>`;
       items.appendChild(am);
+    } else if (r.e && r.e.series < 0){   // before 1961: the list of the Council of Ministers it was read from (U41a)
+      const src = (data.frames.find(f => f.series === r.e.series) || {}).source;
+      if (src){ const am = document.createElement("div"); am.className = "am";
+        am.innerHTML = `<a class="doc" href="${src.url}" target="_blank" rel="noopener" title="${src.title.replace(/"/g, "&quot;")}">Council of Ministers list, ${fmtDate(Date.parse(src.date || r.date))}</a>`;
+        items.appendChild(am); }
     }
   }
   const shown = player.dir.events.filter(e => !e.quiet).length;
@@ -426,7 +427,9 @@ function overlays(){
       $("cdate").textContent = fmtDate(Date.parse(cap.note ? cap.date : cap.e.date));
       $("ctxt").textContent = cap.note || cap.e.story || cap.e.caption;
       const ser = cap.note ? (dir.beats.find(b => b.date === cap.date) || {}).series : cap.e.series, ok = ser > 0 && !(cap.e && (cap.e.flags || []).includes("approx"));
-      $("clink").style.display = ok ? "" : "none";
+      const early = !ok && ser < 0 ? (data.frames.find(f => f.series === ser) || {}).source : null;   // before 1961 (U41a)
+      $("clink").style.display = ok || early ? "" : "none";
+      if (early){ $("clink").href = early.url; $("clink").textContent = "Council of Ministers list ↗"; }
       if (ok){ $("clink").href = `amendment/${ser}/` + (cap.e && cap.e.changes && cap.e.changes.length ? `#c${cap.e.changes[0]}` : ""); $("clink").textContent = `Amendment #${ser} ↗`; } }
     $("cap").classList.add("on"); } else { $("cap").classList.remove("on"); $("cap").dataset.k = ""; }
   // badges for the quick events
@@ -760,6 +763,8 @@ async function boot(){
   window.renderAt = t => { seek(t); return player.st.t; };   // for the video renderer
   window.videoCard = (a, b) => { $("vcard").classList.toggle("on", !!a); $("vc1").innerHTML = a || ""; $("vc2").innerHTML = b || ""; };
   window.videoCaptions = () => player.dir.captions.map(c => ({t0: c.t0, t1: c.t1, text: c.note || (c.e && (c.e.story || c.e.caption)) || "", date: c.note ? c.date : c.e.date}));
+  const early = full.frames.filter(f => f.source);   // the lists of 1947–1957, on cabsec.gov.in (U41a)
+  if (early.length) $("early").innerHTML = " (" + early.map(f => `<a href="${f.source.url}" target="_blank" rel="noopener">${fmtDate(Date.parse(f.source.date || f.date))}</a>`).join(", ") + ")";
   window.cellsReady = true; trackState();
   requestAnimationFrame(t => { lastNow = t; requestAnimationFrame(frame); });
   if (VIDEO){ window.cellsReady = true; return; }   // the video renderer steps through it frame by frame

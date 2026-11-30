@@ -50,8 +50,13 @@ def prologue(tl: dict[str, Any], pro: dict[str, Any]) -> dict[str, Any]:
              for n in u["names"]]
     if uid in units: units[uid]["names"] = names + units[uid]["names"]
     else: units[uid] = {"names": names, "parents": [], "sector": u["sector"]}
+  # each frame's source: the list of the Council of Ministers it was read from, on cabsec.gov.in (ui-requirements U41a)
+  council = {i["file_key"].rsplit("/", 1)[-1] + ".pdf": i for i in json.loads(
+    (Path(__file__).resolve().parents[3] / "input/documents/council/items.json").read_text(encoding="utf-8"))}
+  src = lambda o: ({"url": council[o]["file_url"], "title": council[o].get("title_site") or "", "date": council[o].get("date")}
+                   if o in council and council[o].get("file_url") else None)
   frames = [{"series": f["series"], "date": f["date"], "sizes": dict(pro["sizes"][f["series"]]), "flags": ["approx"],
-             "order": f.get("order")} for f in pro["frames"]]
+             "order": f.get("order"), **({"source": src(f.get("order"))} if src(f.get("order")) else {})} for f in pro["frames"]]
   frames[0]["flags"].append("start")
   first["flags"] = [x for x in first.get("flags", []) if x != "start"]
   if not first["flags"]: del first["flags"]

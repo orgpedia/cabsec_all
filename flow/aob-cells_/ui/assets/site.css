@@ -83,7 +83,7 @@ ol.mevs{list-style:none;margin:0;padding:0}
 .mev{display:grid;grid-template-columns:150px 1fr;gap:12px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:0 0 8px;font-size:14.5px}
 .mev .when{color:var(--ink-strong);font-size:13.5px} .mev .when span{color:var(--muted2);font-size:12.5px}
 .mev .oth{font-size:13px;color:var(--muted);margin-top:3px}
-.mev .am{font-size:12.5px;margin-top:3px} .mev .am a{text-decoration:none} .mev .am a.doc{font-weight:600} .mev .am a.doc::after{content:" ↗";font-weight:400}
+.mev .am{font-size:12.5px;margin-top:3px;color:var(--muted)} .mev .am a{text-decoration:none} .mev .am a:hover{text-decoration:underline} .mev .am a.doc::after{content:" ↗"} .mev .am .cs{white-space:nowrap}
 details.subs{margin-top:5px;font-size:13.5px} details.subs summary{cursor:pointer;color:var(--blue)} details.subs ul{margin:4px 0 0;padding-left:18px}
 details.subj summary{cursor:pointer} details.subj ol{font-size:14px;padding-left:22px}
 .sect h3{display:flex;align-items:center;gap:8px;margin-bottom:6px} .sect h3 i{width:10px;height:10px;border-radius:50%}
@@ -105,6 +105,6 @@ ul.ix li span{color:var(--muted2);font-size:12.5px} ul.ix.past a{color:var(--mut
 .srcnote,.formerly span{color:var(--muted)}
 .u h3 a.hl,.line .arr,.arr{color:var(--muted2)}
 .mev .oth a,ul.ix li a,.hists a,.meta a,.fam a{display:inline-block;padding:3px 0}
-.mev .am a{display:inline-block;min-width:24px;min-height:24px;line-height:24px;text-align:center}
+.mev .am a{padding:4px 0}
 .u .by{display:inline-block;min-height:22px;line-height:20px;padding:0 6px}
 .site-foot a{display:inline-block;padding:3px 0} .u .by{min-height:24px;line-height:22px} ul.evs li>a,li>a[href^="#c"]{display:inline-block;padding:3px 0}

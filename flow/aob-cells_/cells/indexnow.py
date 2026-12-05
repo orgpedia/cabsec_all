@@ -1,5 +1,5 @@
 """Tell Bing (and the other IndexNow engines) which pages changed in the last `make site` (ui-requirements U76):
-output/site-changed.txt, written by cells.publish. Run after the site is pushed and GitHub Pages has published it:
+output/site-changed.txt, written by cells.publish. Run after the site is pushed and Cloudflare Pages has published it:
 
   python -m cells.indexnow        # or: make indexnow
 """

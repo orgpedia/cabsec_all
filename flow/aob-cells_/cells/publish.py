@@ -160,7 +160,7 @@ NOT_FOUND_JS = r"""<script>
 // the missing-address page (U79a): it reads the address asked for and helps, with links relative to the site's root (the <base> above)
 (function(){
   var segs = location.pathname.split("/").filter(Boolean);
-  if (/github\.io$/.test(location.hostname)) segs.shift();   // orgpedia.github.io/<repository>/...
+  if (/github\.io$/.test(location.hostname)) segs.shift();   // only on a github.io copy (the site is on Cloudflare Pages)
   var path = segs.join("/") + (location.pathname.slice(-1) === "/" && segs.length ? "/" : "");
   var $ = function(id){ return document.getElementById(id); };
   var esc = function(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); };

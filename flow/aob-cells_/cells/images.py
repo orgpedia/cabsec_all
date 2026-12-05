@@ -3,7 +3,7 @@ copied by `make site`. Run on each update, after `make timeline`, where Playwrig
 
   python -m cells.images ui            # or: make images
 
-  ui/img/poster.webp             the chart's still picture: the government of 15 August 1947, until the engine draws (U71)
+  ui/img/poster.webp, poster-750.webp   the chart's still picture (two sizes): the government of 15 August 1947, until the engine draws (U71)
   ui/img/og/home.jpg             the preview of the chart: 1947 and today side by side (U60)
   ui/img/og/docs.jpg             the preview of the amendment and Rules pages
   ui/img/og/ministry/<slug>.jpg  each ministry's preview: its line in colour, the rest grey
@@ -87,6 +87,7 @@ async def poster_and_home(b, port: int, ui: Path, tl: dict) -> None:
   await ready(pg, f"http://127.0.0.1:{port}/index.html")
   first = await stage(pg, POSTER_T)
   save(first, ui / "img" / "poster.webp", "WEBP", 70, (1500, 900))
+  save(first, ui / "img" / "poster-750.webp", "WEBP", 72, (750, 450))   # for screens of normal density (U72)
   last = await stage(pg, "player.dir.T - 0.05")
   n0, n1 = await pg.evaluate(f"""() => {{ const c = t => {{ seek(t); return Object.values(player.st.cells).filter(c => (c.r > 2 || c.rt > 0) && c.kind === 'ministry').length; }};
     return [c({POSTER_T}), c(player.dir.T - 0.05)]; }}""")
@@ -155,7 +156,8 @@ async def icons(b, ui: Path) -> None:
   (ui / "img").mkdir(parents=True, exist_ok=True); (ui / "img" / "icon.svg").write_text(ICON, encoding="utf-8")
   for name, px in (("apple-touch-icon.png", 180), ("icon-32.png", 32), ("icon-192.png", 192), ("icon-512.png", 512)):
     pg = await b.new_page(viewport={"width": px, "height": px})
-    await pg.set_content(f"<html><body style='margin:0;background:transparent'>{ICON.replace('<svg ', f'<svg width=\"{px}\" height=\"{px}\" ')}</body></html>")
+    svg = ICON.replace("<svg ", f'<svg width="{px}" height="{px}" ')
+    await pg.set_content(f"<html><body style='margin:0;background:transparent'>{svg}</body></html>")
     (ui / "img" / name).write_bytes(await pg.screenshot(type="png", omit_background=True)); await pg.close()
   print("icons")
 

@@ -21,7 +21,8 @@ timeline: cells cells-2004
 	$(run) python -m cells.timeline src/cells.yml
 	$(run) python -m cells.timeline src/cells-2004.yml
 
-# the web page, copied to its GitHub Pages repository (orgpedia/site.cabsec-aob, next to cabsec_all); commit and push there
+# the site, written into its repository (orgpedia/site.cabsec-aob, next to cabsec_all), which Cloudflare Pages serves
+# at ministry-evolution.orgpedia.in (ui-requirements U63); make deploy publishes it
 SITE ?= ../../../site.cabsec-aob
 site:
 	rsync -a --delete --exclude .DS_Store ui/people/ $(SITE)/people/

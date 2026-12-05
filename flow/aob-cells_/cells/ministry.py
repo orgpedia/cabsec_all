@@ -150,7 +150,7 @@ def build(tl: dict[str, Any], cells: dict[str, Any], states: Path, base: Path, b
       if s > 0 and not approx:
         cs = (e.get("changes") or [])[:8]
         am = (f'<a class="doc" href="{rp}amendment/{s}/" target="_blank" rel="noopener">{"Re-issue" if re_ else "Amendment"} #{s}</a>'
-              + (" · change " + ", ".join(f'<a href="{rp}amendment/{s}/#c{c}" target="_blank" rel="noopener">{c}</a>' for c in cs) if cs and not re_ else ""))
+              + (f' · <span class="cs">change{"s" if len(cs) > 1 else ""} ' + ", ".join(f'<a href="{rp}amendment/{s}/#c{c}" target="_blank" rel="noopener">{c}</a>' for c in cs) + "</span>" if cs and not re_ else ""))
         sz = cframes.get(s, {}).get("sizes") or {}; who = next((x for x in reversed(line) if x in sz), None)
         am += (f' · <a href="{rp}rules/{s}/#{who}" target="_blank" rel="noopener">the Rules after it</a>' if who
                else f' · <a href="{rp}rules/{s - 1}/" target="_blank" rel="noopener">the Rules before it</a>')

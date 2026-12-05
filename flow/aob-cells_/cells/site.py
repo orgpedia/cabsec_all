@@ -22,12 +22,23 @@ MONTHS = "January February March April May June July August September October No
 
 
 # Microsoft Clarity (ui-requirements U75), in every page's head
-CLARITY = """<script>/* Microsoft Clarity (ui-requirements U75): only on the live site, not in the chart embedded in a ministry page, a local test or the video */
-if (location.hostname === "ministry-evolution.orgpedia.in" && window.top === window.self) (function(c,l,a,r,i,t,y){
-  c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-  t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-  y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-})(window, document, "clarity", "script", "zjomnmlpd1");</script>"""
+CLARITY = """<script>/* Microsoft Clarity (ui-requirements U75): only on the live site, not in the chart embedded in a ministry page, a local test
+   or the video. It loads on the visitor's first interaction, or after 10 seconds, so it does not compete with the chart as it
+   starts (U72); tags and events sent before then wait in its queue. Every visit is counted by Cloudflare Web Analytics. */
+(function(){
+  if (location.hostname !== "ministry-evolution.orgpedia.in" || window.top !== window.self) return;
+  window.clarity = window.clarity || function(){ (window.clarity.q = window.clarity.q || []).push(arguments); };
+  var done = false, evs = ["pointerdown", "pointermove", "keydown", "touchstart", "wheel"];   // not the Changes list scrolling itself
+  function load(){
+    if (done) return; done = true;
+    evs.forEach(function(e){ removeEventListener(e, load, true); }); removeEventListener("scroll", load);
+    var t = document.createElement("script"); t.async = 1; t.src = "https://www.clarity.ms/tag/zjomnmlpd1";
+    var y = document.getElementsByTagName("script")[0]; y.parentNode.insertBefore(t, y);
+  }
+  evs.forEach(function(e){ addEventListener(e, load, {capture: true, passive: true}); });
+  addEventListener("scroll", load, {passive: true});   // the page scrolled by the visitor
+  setTimeout(load, 10000);
+})();</script>"""
 
 def fmt(iso: str | None) -> str:
   if not iso:
